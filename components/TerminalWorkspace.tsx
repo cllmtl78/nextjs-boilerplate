@@ -1254,7 +1254,8 @@ export default function TerminalWorkspace() {
       {selectedKap && (
         <ReaderDialog
           source={selectedKap.code}
-          kind={selectedKap.type && selectedKap.type.trim().toUpperCase() !== "KAP" ? `KAP bildirimi · ${selectedKap.type}` : "KAP bildirimi"}
+          variant="kap"
+          kind="BPT FİNANS | KAP TERMİNALİ"
           time={selectedKap.time}
           title={selectedKap.title}
           href={selectedKap.url || selectedKap.link || selectedKap.kapUrl || (selectedKap.id ? `https://www.kap.org.tr/tr/Bildirim/${selectedKap.id}` : "https://www.kap.org.tr/tr/")}

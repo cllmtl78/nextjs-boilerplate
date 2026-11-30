@@ -1799,3 +1799,10 @@ body {
 .animate-border-beam {
   animation: borderSnake 4s linear infinite;
 }
+
+/* KAP terminal identity: keep the title, stock code and time at one readable size. */
+.reader-dialog--kap .reader-kind,
+.reader-dialog--kap .reader-source,
+.reader-dialog--kap .reader-time { font-size: 14px; line-height: 1.5; }
+.reader-dialog--kap .reader-kind { color: #fff; font-weight: 700; letter-spacing: .06em; }
+.reader-dialog--kap .reader-time { font-weight: 600; }
