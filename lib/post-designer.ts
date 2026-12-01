@@ -177,9 +177,10 @@ export async function prepareUploadedPhoto(file: File): Promise<PostPhoto> {
     canvas.height = Math.max(1, Math.round(image.naturalHeight * ratio));
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Bu tarayıcı görsel düzenlemeyi desteklemiyor.");
-    ctx.fillStyle = "#0b1734"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // PNG and WebP can contain alpha; never flatten them onto an opaque background.
+    const preserveAlpha = file.type === "image/png" || file.type === "image/webp";
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return { data: canvas.toDataURL("image/jpeg", 0.95), original: false };
+    return { data: preserveAlpha ? canvas.toDataURL("image/png") : canvas.toDataURL("image/jpeg", 0.95), original: false };
   } finally { URL.revokeObjectURL(url); }
 }
 
