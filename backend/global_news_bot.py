@@ -1,4 +1,4 @@
-"""WalterBloomberg collection and Turkish translation, independent of API visitors."""
+"""ApeWireNews collection and Turkish translation, independent of API visitors."""
 import hashlib
 import html
 import json
@@ -18,7 +18,7 @@ from bs4 import BeautifulSoup, UnicodeDammit
 
 logger = logging.getLogger(__name__)
 TR = timezone(timedelta(hours=3))
-SOURCE = "https://t.me/s/WalterBloomberg"
+SOURCE = "https://t.me/s/apewirenews"
 PROMPT = Path(__file__).with_name("global_translation_prompt.txt").read_text(encoding="utf-8")
 PROMPT_REVISION = hashlib.sha256(PROMPT.encode("utf-8")).hexdigest()
 DEFAULT_DB = Path(__file__).parent / ".data" / "global-news.sqlite3"
@@ -89,21 +89,29 @@ def failure_category(error):
 def clean_wire_text(text):
     text = html.unescape(text).replace("\r\n", "\n").replace("\r", "\n")
     text = re.sub(r"https?://[^\s<>()]+|\bwww\.[^\s<>()]+|\bt\.me/[^\s<>()]+", " ", text, flags=re.I)
-    text = re.sub(r"\([^\S\n]*@WalterBloomberg[^\S\n]*\)|@WalterBloomberg\b", " ", text, flags=re.I)
+    text = re.sub(r"\([^\S\n]*@(?:WalterBloomberg|apewirenews)[^\S\n]*\)|@(?:WalterBloomberg|apewirenews)\b", " ", text, flags=re.I)
     text = re.sub(r"\([^\S\n]*\)|\[[^\S\n]*\]", " ", text).replace("*", "")
     text = re.sub(r"\$([A-Z][A-Z0-9.]{0,9})\b", r"\1", text)
     lines = [re.sub(r"[^\S\n]+", " ", line).strip() for line in text.split("\n")]
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
-def telegram_body_text(body):
+def clean_apewire_text(text):
+    text = html.unescape(text)
+    # Remove cashtags/handles, but preserve monetary amounts such as $4B or $54.9B.
+    text = re.sub(r"(?<![\w$])\$[A-Za-z][A-Za-z0-9._]*\b", " ", text)
+    text = re.sub(r"(?<![\w@])@[A-Za-z0-9_]+\b", " ", text)
+    return clean_wire_text(text)
+
+
+def telegram_body_text(body, cleaner=clean_wire_text):
     fragment = BeautifulSoup(str(body), "html.parser")
     for tag in fragment.select("br"):
         tag.replace_with("\n")
     for tag in fragment.select("p, div, li"):
         tag.insert_before("\n")
         tag.insert_after("\n")
-    return clean_wire_text(fragment.get_text(" "))
+    return cleaner(fragment.get_text(" "))
 
 
 def preserves_news_structure(source, translated):
@@ -122,7 +130,7 @@ def day_bounds(now=None):
     return int(start.timestamp() * 1000), int((start + timedelta(days=1)).timestamp() * 1000)
 
 
-def parse_telegram_page(document, channel="WalterBloomberg"):
+def parse_telegram_page(document, channel="apewirenews", cleaner=clean_wire_text):
     soup = BeautifulSoup(document, "html.parser")
     posts, ids, times = {}, [], []
     for node in soup.select("div[data-post]"):
@@ -140,13 +148,17 @@ def parse_telegram_page(document, channel="WalterBloomberg"):
         timestamp = int(date.timestamp() * 1000)
         times.append(timestamp)
         body = node.select_one(".tgme_widget_message_text")
-        text = telegram_body_text(body) if body else ""
+        text = telegram_body_text(body, cleaner) if body else ""
         if len(text) < 3:
             continue
         post_id = f"{channel}/{int(match[1])}"
         posts[post_id] = {"id": post_id, "timestamp": timestamp,
                           "zaman": date.astimezone(TR).strftime("%H:%M:%S"), "rawText": text}
     return sorted(posts.values(), key=lambda item: item["timestamp"], reverse=True), min(ids) if ids else None, min(times) if times else None
+
+
+def parse_global_page(document):
+    return parse_telegram_page(document, channel="apewirenews", cleaner=clean_apewire_text)
 
 
 class GlobalNewsStore:
@@ -286,8 +298,8 @@ class GlobalNewsStore:
 class GlobalNewsBot:
     source = SOURCE
     label = "Global"
-    channel = "WalterBloomberg"
-    parse_page = staticmethod(parse_telegram_page)
+    channel = "apewirenews"
+    parse_page = staticmethod(parse_global_page)
 
     def __init__(self, store, session=None, translator=None):
         self.store = store

@@ -13,7 +13,7 @@ import BptFeed from "@/components/BptFeed";
 import OfficialNews from "@/components/OfficialNews";
 import KapContent, { type KapContentBlock } from "@/components/KapContent";
 import ReaderDialog from "@/components/ReaderDialog";
-import { cleanWireText as cleanGlobalWireText, istanbulDay } from "@/lib/wire-text";
+import { cleanApeWireText as cleanGlobalWireText, istanbulDay } from "@/lib/wire-text";
 import { isCurrentNewsDay, isCurrentNewsItem, watchIstanbulDay, resetDailyNewsCache } from "@/lib/news-day";
 
 export type TerminalHaber = {
@@ -51,7 +51,7 @@ export interface GlobalNewsItem {
   rawClean?: string;
 }
 
-const CACHE_KEY_GLOBAL = "bpt_global_walter_v2_format";
+const CACHE_KEY_GLOBAL = "bpt_global_apewire_v1";
 
 // Ticker ve gereksiz karakterleri temizleyen yardımcı fonksiyon
 export function cleanWireText(text: string): string {
@@ -835,7 +835,7 @@ export default function TerminalWorkspace() {
       if (!Array.isArray(data.items)) return;
       setGlobalFeedUnavailable(data.collection_state === "unavailable" || data.status === "unavailable");
       const items: GlobalNewsItem[] = data.items
-        .filter((item: GlobalNewsItem) => item.id?.startsWith("WalterBloomberg/") && typeof item.baslik === "string" && istanbulDay(item.timestamp) === istanbulDay(Date.now()))
+        .filter((item: GlobalNewsItem) => item.id?.startsWith("apewirenews/") && typeof item.baslik === "string" && istanbulDay(item.timestamp) === istanbulDay(Date.now()))
         .map((item: GlobalNewsItem) => ({ ...item, baslik: cleanGlobalWireText(item.baslik) }))
         .filter((item: GlobalNewsItem) => item.baslik)
         .sort((a: GlobalNewsItem, b: GlobalNewsItem) => b.timestamp - a.timestamp)

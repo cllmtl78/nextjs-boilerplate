@@ -12,3 +12,11 @@ test("HTML line breaks and CRLF are preserved as newlines",()=>{
  assert.equal(wireHtmlToText("<b>Başlık</b><br><br>Gövde<br>🔸 Madde"),"Başlık\n\nGövde\n🔸 Madde");
  assert.equal(cleanWireText("Başlık\r\n\r\nGövde"),"Başlık\n\nGövde");
 });
+
+
+test("ApeWire cleanup drops tags and handles while preserving money and paragraphs", async () => {
+ const {cleanApeWireText}=await import("./wire-text");
+ assert.equal(cleanApeWireText("Losses reached $4B\n\n$BTC $MSTR\n@apewirenews"),"Losses reached $4B");
+ assert.equal(cleanApeWireText("Revenue $54.9B, up 4.2%. $NVDA @source"),"Revenue $54.9B, up 4.2%.");
+ assert.equal(cleanApeWireText("Başlık\n\n🔸 İlk madde\n🔸 İkinci madde\n\n@apewirenews"),"Başlık\n\n🔸 İlk madde\n🔸 İkinci madde");
+});

@@ -29,7 +29,7 @@ ABD'de opsiyon işlem hacmi, yatırımcıların hisse senedi piyasasındaki sert
 
 class GlobalFormatTests(unittest.TestCase):
     def test_telegram_breaks_preserve_headline_paragraph_and_five_bullets(self):
-        document = message(123, SOURCE.replace('\n', '<br>') + '<br><br>(@WalterBloomberg) https://t.me/WalterBloomberg/123')
+        document = message(123, SOURCE.replace('\n', '<br>') + '<br><br>(@apewirenews) https://t.me/apewirenews/123')
         posts, _, _ = parse_telegram_page(document)
         self.assertEqual(posts[0]['rawText'], SOURCE)
         self.assertEqual(posts[0]['rawText'].count('\n🔸'), 5)
@@ -37,7 +37,7 @@ class GlobalFormatTests(unittest.TestCase):
         self.assertIn('-4.4%', posts[0]['rawText'])
 
     def test_cleaning_removes_noise_without_flattening_or_losing_first_bullet(self):
-        original = 'HEADLINE\r\n\r\nBody    text.\r\n\r\n🔸 First item\r\n🔸 Second item\r\n(@WalterBloomberg) https://example.com ***'
+        original = 'HEADLINE\r\n\r\nBody    text.\r\n\r\n🔸 First item\r\n🔸 Second item\r\n(@apewirenews) https://example.com ***'
         self.assertEqual(clean_wire_text(original),'HEADLINE\n\nBody text.\n\n🔸 First item\n🔸 Second item')
         self.assertEqual(clean_wire_text('• First\n• Second'),'• First\n• Second')
 

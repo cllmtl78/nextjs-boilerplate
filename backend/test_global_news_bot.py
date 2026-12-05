@@ -12,7 +12,7 @@ NOW = datetime(2026, 11, 6, 18, tzinfo=TR)
 
 
 def message(number, text, date="2026-11-06T12:30:00Z"):
-    return f'''<div class="tgme_widget_message_wrap"><div class="tgme_widget_message" data-post="WalterBloomberg/{number}">
+    return f'''<div class="tgme_widget_message_wrap"><div class="tgme_widget_message" data-post="apewirenews/{number}">
       <div class="tgme_widget_message_text js-message_text">{text}</div>
       <a><time datetime="{date}">15:30</time></a></div></div>'''
 
@@ -38,16 +38,16 @@ class GlobalBotTests(unittest.TestCase):
         return parse_telegram_page(document)[0]
 
     def test_clean_text_preserves_meaning_numbers_and_names(self):
-        text = "*** Silver Lake & PIF: $MSFT drops 4.2% * (@WalterBloomberg) https://t.me/WalterBloomberg/42"
+        text = "*** Silver Lake & PIF: $MSFT drops 4.2% * (@apewirenews) https://t.me/apewirenews/42"
         self.assertEqual(clean_wire_text(text), "Silver Lake & PIF: MSFT drops 4.2%")
         self.assertEqual(clean_wire_text("Workers go on strike - NYT"), "Workers go on strike - NYT")
         self.assertEqual(clean_wire_text("&#83;ilver Lake raises $2.5 billion"), "Silver Lake raises $2.5 billion")
         self.assertEqual(clean_wire_text("News (https://example.com)"), "News")
 
     def test_parse_realistic_nested_html_and_dates(self):
-        posts, cursor, oldest = parse_telegram_page(message(11, "<b>S&amp;P 500</b><div>FALLS 4%</div>* (@WalterBloomberg)") + message(12, "NASDAQ 100 FALLS 6%", "2026-11-06T12:31:00Z"))
+        posts, cursor, oldest = parse_telegram_page(message(11, "<b>S&amp;P 500</b><div>FALLS 4%</div>* (@apewirenews)") + message(12, "NASDAQ 100 FALLS 6%", "2026-11-06T12:31:00Z"))
         self.assertEqual(len(posts), 2)
-        self.assertEqual(posts[0]["id"], "WalterBloomberg/12")
+        self.assertEqual(posts[0]["id"], "apewirenews/12")
         self.assertEqual(posts[1]["rawText"], "S&P 500\nFALLS 4%")
         self.assertEqual(posts[1]["zaman"], "15:30:00")
         self.assertEqual(cursor, 11)
@@ -55,9 +55,9 @@ class GlobalBotTests(unittest.TestCase):
 
     def test_invalid_dates_wrong_channel_and_link_only_posts(self):
         self.assertFalse(self.posts(message(1, "News", "invalid")))
-        self.assertFalse(self.posts(message(1, "News").replace('data-post="WalterBloomberg/', 'data-post="trad_fin/')))
-        self.assertFalse(self.posts(message(1, "https://example.com * (@WalterBloomberg)")))
-        self.assertFalse(self.posts('<div data-post="WalterBloomberg/1"><div class="tgme_widget_message_text">NEWS</div></div>'))
+        self.assertFalse(self.posts(message(1, "News").replace('data-post="apewirenews/', 'data-post="trad_fin/')))
+        self.assertFalse(self.posts(message(1, "https://example.com * (@apewirenews)")))
+        self.assertFalse(self.posts('<div data-post="apewirenews/1"><div class="tgme_widget_message_text">NEWS</div></div>'))
 
     def test_today_backfill_and_photo_only_page_cursor(self):
         session = Mock()
@@ -97,8 +97,8 @@ class GlobalBotTests(unittest.TestCase):
         prefix = "The S&P 500 and Nasdaq futures are moving "
         self.store.upsert(self.posts(message(1, prefix + "up") + message(2, prefix + "down")))
         self.store.save_translations(self.store.pending(NOW), [
-            {"id": "WalterBloomberg/1", "text": "Endeksler yükseliyor."},
-            {"id": "WalterBloomberg/2", "text": "Endeksler düşüyor."}])
+            {"id": "apewirenews/1", "text": "Endeksler yükseliyor."},
+            {"id": "apewirenews/2", "text": "Endeksler düşüyor."}])
         self.store.upsert(self.posts(message(1, prefix + "sideways")))
         self.assertEqual(len(self.store.pending(NOW)), 1)
         self.assertEqual(self.store.snapshot(NOW)["count"], 1)
@@ -107,12 +107,12 @@ class GlobalBotTests(unittest.TestCase):
     def test_out_of_order_translation_ids_and_partial_failure(self):
         self.store.upsert(self.posts(message(1, "Workers go on strike - NYT") + message(2, "Iran considers strikes")))
         batch = self.store.pending(NOW)
-        count = self.store.save_translations(batch, [{"id": "WalterBloomberg/2", "text": "İran saldırıları değerlendiriyor."},
-                                                    {"id": "WalterBloomberg/1", "text": "New York Times’a göre işçiler greve gidiyor."}])
+        count = self.store.save_translations(batch, [{"id": "apewirenews/2", "text": "İran saldırıları değerlendiriyor."},
+                                                    {"id": "apewirenews/1", "text": "New York Times’a göre işçiler greve gidiyor."}])
         self.assertEqual(count, 2)
         result = {item["id"]: item["baslik"] for item in self.store.snapshot(NOW)["data"]}
-        self.assertIn("greve", result["WalterBloomberg/1"])
-        self.assertIn("saldırıları", result["WalterBloomberg/2"])
+        self.assertIn("greve", result["apewirenews/1"])
+        self.assertIn("saldırıları", result["apewirenews/2"])
 
     def test_unknown_ids_rejected_without_polluting_cache(self):
         self.store.upsert(self.posts(message(1, "A news item")))
@@ -122,8 +122,8 @@ class GlobalBotTests(unittest.TestCase):
 
     def test_unchanged_translation_does_not_block_other_news(self):
         self.store.upsert(self.posts(message(1, "A news item") + message(2, "Another news item")))
-        count = self.store.save_translations(self.store.pending(NOW), [{"id": "WalterBloomberg/1", "text": "A news item"},
-                                                                       {"id": "WalterBloomberg/2", "text": "Şirketin kârı arttı."}])
+        count = self.store.save_translations(self.store.pending(NOW), [{"id": "apewirenews/1", "text": "A news item"},
+                                                                       {"id": "apewirenews/2", "text": "Şirketin kârı arttı."}])
         self.assertEqual(count, 1)
         self.assertEqual(self.store.snapshot(NOW)["count"], 1)
         self.assertEqual(self.store.snapshot(NOW)["pending"], 1)
@@ -188,7 +188,7 @@ class GlobalBotTests(unittest.TestCase):
     def test_istanbul_day_rollover_filters_yesterday(self):
         self.store.upsert(self.posts(message(1, "Yesterday", "2026-11-05T20:59:00Z") + message(2, "Today", "2026-11-05T21:01:00Z")))
         self.assertEqual(len(self.store.rows(NOW)), 1)
-        self.assertEqual(self.store.rows(NOW)[0]["id"], "WalterBloomberg/2")
+        self.assertEqual(self.store.rows(NOW)[0]["id"], "apewirenews/2")
         start, end = day_bounds(NOW)
         self.assertEqual(end-start, 86400000)
 
@@ -220,6 +220,17 @@ class GlobalBotTests(unittest.TestCase):
         self.assertEqual(result["status"], "ok")
         self.assertIsNone(result["collection_error"])
         self.assertEqual(result["count"], 1)
+
+    def test_apewire_cleanup_removes_cashtags_and_handles_preserving_money(self):
+        from global_news_bot import parse_global_page
+        posts, _, _ = parse_global_page(message(2, "BITCOIN LOSSES HIT $4B<br><br>$BTC $MSTR<br>@apewirenews"))
+        self.assertEqual(posts[0]["rawText"], "BITCOIN LOSSES HIT $4B")
+        self.assertEqual(posts[0]["id"], "apewirenews/2")
+
+    def test_apewire_inline_tags_do_not_remove_financial_values(self):
+        from global_news_bot import clean_apewire_text
+        self.assertEqual(clean_apewire_text("Loss $26.7B, revenue $54.9B. $BTC @source"), "Loss $26.7B, revenue $54.9B.")
+        self.assertEqual(clean_apewire_text("$BTC\n\n@apewirenews"), "")
 
 if __name__ == "__main__":
     unittest.main()

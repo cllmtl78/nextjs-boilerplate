@@ -31,3 +31,10 @@ export function wireHtmlToText(html: string): string {
 export function istanbulDay(timestamp: number): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(timestamp);
 }
+
+// Global ApeWire feed: remove promotional handles and cashtags, not monetary values.
+export function cleanApeWireText(text: string): string {
+  return cleanWireText(decodeWireEntities(text)
+    .replace(/(?<![\w$])\$[A-Za-z][A-Za-z0-9._]*\b/g, " ")
+    .replace(/(?<![\w@])@[A-Za-z0-9_]+\b/g, " "));
+}
