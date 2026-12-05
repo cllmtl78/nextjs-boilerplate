@@ -73,7 +73,16 @@ def gemini_http_error(response):
     return ServiceHTTPError("Gemini", response.status_code, max(0, delay), scope)
 
 
+class TelegramSourceError(RuntimeError):
+    """Safe reason code for a Telegram response that cannot supply messages."""
+    def __init__(self, reason):
+        self.reason = reason
+        super().__init__(reason)
+
+
 def failure_category(error):
+    if isinstance(error, TelegramSourceError):
+        return f"Telegram {error.reason}"
     return str(error) if isinstance(error, ServiceHTTPError) else type(error).__name__
 
 
@@ -148,6 +157,9 @@ class GlobalNewsStore:
         self.connection = sqlite3.connect(str(path), check_same_thread=False)
         self.connection.row_factory = sqlite3.Row
         self.lock = threading.RLock()
+        self.collection_state = "starting"
+        self.collection_error = None
+        self.collection_checked_at = None
         with self.connection:
             self.connection.executescript('''
                 CREATE TABLE IF NOT EXISTS global_posts (
@@ -242,13 +254,24 @@ class GlobalNewsStore:
         with self.lock, self.connection:
             self.connection.execute("DELETE FROM global_provider_state")
 
+    def record_collection(self, error=None):
+        with self.lock:
+            self.collection_state = "unavailable" if error else "ok"
+            self.collection_error = error
+            self.collection_checked_at = datetime.now(timezone.utc).isoformat()
+
     def snapshot(self, now=None):
         rows = self.rows(now)
         data = [{"id": row["id"], "timestamp": row["timestamp"], "zaman": row["time"],
                  "baslik": row["translation"]} for row in rows if row["translation"]]
         retry_at = self.translation_retry_at()
         state = "rate_limited" if retry_at > time.time() else "pending" if len(rows)>len(data) else "ready"
-        return {"status": "ok", "success": True, "count": len(data), "pending": len(rows)-len(data),
+        with self.lock:
+            collection = {"collection_state": self.collection_state, "collection_error": self.collection_error,
+                          "collection_checked_at": self.collection_checked_at}
+        status = "partial" if collection["collection_state"] == "unavailable" and data else collection["collection_state"]
+        return {"status": status, "success": bool(data) or status == "ok", "count": len(data), "pending": len(rows)-len(data),
+                **collection,
                 "translation_state": state,
                 "translation_retry_at": datetime.fromtimestamp(retry_at, timezone.utc).isoformat() if retry_at>time.time() else None,
                 "data": data, "items": data}
@@ -292,10 +315,13 @@ class GlobalNewsBot:
             except UnicodeDecodeError:
                 document = UnicodeDammit(response.content, is_html=True).unicode_markup
             if document is None:
-                raise ValueError("Telegram HTML kodlaması okunamadı")
+                raise TelegramSourceError("invalid_encoding")
             posts, next_cursor, oldest = self.parse_page(document)
             if next_cursor is None:
-                raise ValueError("Telegram mesaj yapısı bulunamadı")
+                # Telegram can return HTTP 200 after redirecting /s/channel to a landing page.
+                # A landing page is not an empty-but-successful news feed.
+                landing = BeautifulSoup(document, "html.parser").select_one(".tgme_page, .tgme_page_title")
+                raise TelegramSourceError("preview_unavailable" if landing else "message_structure_missing")
             today = [post for post in posts if start <= post["timestamp"] < end]
             seen_today.update(post["id"] for post in today)
             self.store.upsert(today)
@@ -339,7 +365,9 @@ class GlobalNewsBot:
         try:
             # Publish the newest small batch before backfilling the whole day.
             self.collect(now, max_pages=1 if initial else 12)
+            self.store.record_collection()
         except Exception as exc:
+            self.store.record_collection(failure_category(exc))
             logger.warning("[%s] Telegram toplama başarısız (%s); kayıtlı haberler korunuyor", self.label, failure_category(exc))
         batch = self.store.pending(now) if self.store.translation_retry_at() <= time.time() else []
         if initial:

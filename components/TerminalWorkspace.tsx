@@ -833,7 +833,7 @@ export default function TerminalWorkspace() {
       if (!res.ok) throw new Error("Global haber akışı alınamadı");
       const data = await res.json();
       if (!Array.isArray(data.items)) return;
-      setGlobalFeedUnavailable(false);
+      setGlobalFeedUnavailable(data.collection_state === "unavailable" || data.status === "unavailable");
       const items: GlobalNewsItem[] = data.items
         .filter((item: GlobalNewsItem) => item.id?.startsWith("WalterBloomberg/") && typeof item.baslik === "string" && istanbulDay(item.timestamp) === istanbulDay(Date.now()))
         .map((item: GlobalNewsItem) => ({ ...item, baslik: cleanGlobalWireText(item.baslik) }))

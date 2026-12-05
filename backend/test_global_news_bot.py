@@ -193,5 +193,33 @@ class GlobalBotTests(unittest.TestCase):
         self.assertEqual(end-start, 86400000)
 
 
+    def test_landing_page_is_not_reported_as_healthy(self):
+        session = Mock()
+        session.get.return_value = response('<div class="tgme_page"><div class="tgme_page_title">Channel</div></div>')
+        bot = GlobalNewsBot(self.store, session=session)
+        bot.cycle(NOW)
+        result = self.store.snapshot(NOW)
+        self.assertEqual(result["status"], "unavailable")
+        self.assertFalse(result["success"])
+        self.assertEqual(result["collection_error"], "Telegram preview_unavailable")
+        self.assertEqual(result["count"], 0)
+
+    def test_collection_failure_keeps_translations_and_recovers_next_cycle(self):
+        self.store.upsert(self.posts(message(1, "News one")))
+        batch = self.store.pending(NOW)
+        self.store.save_translations(batch, [{"id": batch[0]["id"], "text": "İlk haber hazır."}])
+        session = Mock()
+        session.get.return_value = response('<div class="tgme_page_title">Channel</div>')
+        bot = GlobalNewsBot(self.store, session=session)
+        bot.cycle(NOW)
+        self.assertEqual(self.store.snapshot(NOW)["status"], "partial")
+        self.assertEqual(self.store.snapshot(NOW)["count"], 1)
+        session.get.return_value = response(message(1, "News one") + message(0, "OLD", "2026-11-05T20:59:00Z"))
+        bot.cycle(NOW)
+        result = self.store.snapshot(NOW)
+        self.assertEqual(result["status"], "ok")
+        self.assertIsNone(result["collection_error"])
+        self.assertEqual(result["count"], 1)
+
 if __name__ == "__main__":
     unittest.main()
