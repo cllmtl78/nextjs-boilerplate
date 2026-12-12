@@ -368,9 +368,12 @@ class GlobalNewsBot:
         text = "".join(part.get("text", "") for part in parts)
         return json.loads(text).get("translations")
 
+    def translation_available(self):
+        return bool(os.environ.get("GEMINI_API_KEY")) or self.translator != self.translate
+
     def cycle(self, now=None):
         day = day_bounds(now)[0]
-        can_translate = (os.environ.get("GEMINI_API_KEY") or self.translator != self.translate) and self.store.translation_retry_at() <= time.time()
+        can_translate = self.translation_available() and self.store.translation_retry_at() <= time.time()
         initial = not self.store.snapshot(now)["count"] and can_translate and getattr(self, "fast_start_day", None) != day
         if initial:
             self.fast_start_day = day
@@ -384,7 +387,7 @@ class GlobalNewsBot:
         batch = self.store.pending(now) if self.store.translation_retry_at() <= time.time() else []
         if initial:
             batch = batch[:6]
-        if batch and (os.environ.get("GEMINI_API_KEY") or self.translator != self.translate):
+        if batch and self.translation_available():
             try:
                 count = self.store.save_translations(batch, self.translator(batch))
                 if count:

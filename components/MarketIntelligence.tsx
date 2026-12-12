@@ -5,10 +5,8 @@ import { useState, useEffect } from "react";
 import OfficialNews from "@/components/OfficialNews";
 import type { TerminalHaber } from "@/components/TerminalWorkspace";
 import { displayCalendarTitle } from "@/lib/calendar-titles";
-import { formatCalendarValue, type CalendarUnits } from "@/lib/calendar-values";
 import { istanbulDay } from "@/lib/wire-text";
 import { isCurrentNewsItem, watchIstanbulDay } from "@/lib/news-day";
-import { mergeCalendarReadings } from "@/lib/calendar-feed";
 
 interface StockMover {
   symbol: string;
@@ -24,7 +22,7 @@ interface SectorItem {
   change: number;
 }
 
-export interface EconomicCalendarItem extends CalendarUnits {
+export interface EconomicCalendarItem {
   id: string;
   title: string;
   originalTitle?: string;
@@ -32,15 +30,11 @@ export interface EconomicCalendarItem extends CalendarUnits {
   date: string;
   time: string;
   timestamp: number;
-  actual: string | number | null;
-  forecast: string | number | null;
-  previous: string | number | null;
   importance: number;
-  isCompleted: boolean;
 }
 
-const CACHE_CALENDAR_DATE = "bpt_calendar_date";
-const CACHE_CALENDAR_DATA = "bpt_calendar_data";
+const CACHE_CALENDAR_DATE = "bpt_calendar_schedule_date_v1";
+const CACHE_CALENDAR_DATA = "bpt_calendar_schedule_data_v1";
 const CACHE_BIST_DATA = "bpt_bist_market_data_v2";
 
 // Ülke rozeti renklendirme (TR: kırmızı, US: mavi, EU: lacivert/mavi, CN: amber, JP: indigo)
@@ -231,7 +225,7 @@ export default function MarketIntelligence({ backendUrl, onSelectNews }: {
     return [];
   }, []);
 
-  // Canlı Takvim State (Önbellek varsa anında başlat)
+  // Günlük Takvim State (Önbellek varsa anında başlat)
   const [calendarEvents, setCalendarEvents] = useCachedState<EconomicCalendarItem[]>(() => {
     if (typeof window === "undefined") return [];
     try {
@@ -356,10 +350,11 @@ export default function MarketIntelligence({ backendUrl, onSelectNews }: {
     };
   }, [setSectors]);
 
-  // 2. Canlı Takvim Verisi Çekme (TradingView API /api/calendar + Günlük Otomatik Sıfırlama)
+  // Daily event schedule only; refresh the program every thirty minutes.
   useEffect(() => {
     let isMounted = true;
     let fetching = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
     const fetchCalendar = async () => {
       if (fetching) return;
@@ -371,10 +366,11 @@ export default function MarketIntelligence({ backendUrl, onSelectNews }: {
           const data = await res.json();
           if (data.success !== true || !Array.isArray(data.events)) throw new Error("Geçersiz takvim yanıtı");
           if (isMounted && data.date === istanbulDay(Date.now())) {
+            clearTimeout(retryTimer);
             setCalendarError(data.stale === true || data.degraded === true);
             setCalendarFallback(data.degraded === true);
-            setCalendarEvents(current => {
-              const events = mergeCalendarReadings(current, data.events as EconomicCalendarItem[]);
+            setCalendarEvents(() => {
+              const events = (data.events as EconomicCalendarItem[]).filter(item => isCurrentNewsItem(item));
               try {
                 localStorage.setItem(CACHE_CALENDAR_DATE, data.date);
                 localStorage.setItem(CACHE_CALENDAR_DATA, JSON.stringify(events));
@@ -391,6 +387,8 @@ export default function MarketIntelligence({ backendUrl, onSelectNews }: {
           setCalendarError(true);
           setCalendarFallback(false);
           setCalendarEvents(current => current.filter(item => isCurrentNewsItem(item)));
+          clearTimeout(retryTimer);
+          retryTimer = setTimeout(() => void fetchCalendar(), 5 * 60 * 1000);
         }
       } finally {
         fetching = false;
@@ -409,7 +407,7 @@ export default function MarketIntelligence({ backendUrl, onSelectNews }: {
     void fetchCalendar();
     const interval = setInterval(() => {
       void fetchCalendar();
-    }, 60000);
+    }, 30 * 60 * 1000);
 
     return () => {
       isMounted = false;
@@ -505,18 +503,18 @@ export default function MarketIntelligence({ backendUrl, onSelectNews }: {
       </div>
 
       {/* ================= 2. KOLON: / TAKVİM (Ferah Tipografi & Skeleton Loader) ================= */}
-      <div className="rounded-lg border border-white/[0.06] bg-[#0d1322] flex flex-col h-[380px] overflow-hidden">
+      <div role="region" aria-label="Günlük ekonomik takvim" className="rounded-lg border border-white/[0.06] bg-[#0d1322] flex flex-col h-[380px] overflow-hidden">
         <div className="feed-panel-heading h-10 px-4 flex items-center justify-between border-b border-white/[0.06] bg-slate-900/40 shrink-0">
           <div className="flex items-center">
             <span className="font-mono text-xs font-bold tracking-wider text-slate-200">
               <span className="text-[#38bdf8] mr-1.5 font-bold">/</span>
-              TAKVİM
+              GÜNLÜK TAKVİM
             </span>
           </div>
         </div>
 
         <div className="overflow-y-auto flex-1 pane-scroll p-0 flex flex-col gap-0">
-          {calendarError && <div role="status" className="px-2 py-1 text-[10px] text-amber-400 border-b border-white/[0.05]">{calendarFallback ? "Takvim yedek kaynaktan gösteriliyor; sonuçlar eksik olabilir." : <>Takvim güncellenemedi. {calendarEvents.length > 0 ? "Son alınan veriler gösteriliyor. " : ""}Yeniden deneniyor.</>}</div>}
+          {calendarError && <div role="status" className="px-2 py-1 text-[10px] text-amber-400 border-b border-white/[0.05]">{calendarFallback ? "Takvim yedek programdan gösteriliyor; bazı ülke etkinlikleri eksik olabilir." : <>Takvim güncellenemedi. {calendarEvents.length > 0 ? "Son alınan veriler gösteriliyor. " : ""}Yeniden deneniyor.</>}</div>}
           {loadingCalendar && calendarEvents.length === 0 ? (
             [...Array(5)].map((_, i) => (
               <div
@@ -539,71 +537,16 @@ export default function MarketIntelligence({ backendUrl, onSelectNews }: {
             ))
           ) : calendarEvents.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-500 font-mono text-xs select-none">
-              <span>{calendarError ? "Takvim bağlantısı bekleniyor..." : "Bugüne ait açıklanacak makro veri bulunmuyor..."}</span>
+              <span>{calendarError ? "Takvim bağlantısı bekleniyor..." : "Bugünün takviminde planlanmış etkinlik bulunmuyor."}</span>
             </div>
           ) : (
-            calendarEvents.map((item) => {
-              const trTitle = displayCalendarTitle(item.title);
-              const actualText = formatCalendarValue(item.actual, item);
-              const hasActual = actualText !== "--";
-
-              return (
-                <div
-                  key={item.id}
-                  className="px-1 py-0.5 shrink-0 border-b border-white/[0.07] last:border-b-0 hover:bg-[#131f38] transition-colors flex items-center justify-between gap-2"
-                >
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5 mb-0">
-                      <span className="text-xs font-mono tabular-nums text-slate-300 font-bold shrink-0">
-                        {item.time}
-                      </span>
-                      {renderCountryBadge(item.country)}
-                      <span className="text-xs font-semibold text-slate-100 truncate leading-snug">
-                        {trTitle}
-                      </span>
-                    </div>
-
-                    <div className="text-[11px] font-mono text-slate-400 flex items-center gap-1 mt-0">
-                      <span>
-                        Bekl:{" "}
-                        <span className="text-slate-200 font-medium tabular-nums">
-                          {formatCalendarValue(item.forecast, item)}
-                        </span>
-                      </span>
-                      <span className="text-slate-600">|</span>
-                      <span>
-                        Önceki:{" "}
-                        <span className="text-slate-300 tabular-nums">
-                          {formatCalendarValue(item.previous, item)}
-                        </span>
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="min-w-12 text-right shrink-0 flex flex-col items-end justify-center">
-                    {hasActual ? (
-                      <>
-                        <span className="text-xs font-mono font-bold text-emerald-400 block tabular-nums">
-                          {actualText}
-                        </span>
-                        <span className="text-[9px] font-mono font-bold tracking-wider text-emerald-400 bg-emerald-950/60 border border-emerald-800/50 px-0.5 py-0 rounded-sm uppercase block leading-3 mt-0">
-                          AÇIKLANDI
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="text-xs font-mono text-slate-500 block tabular-nums">
-                          --
-                        </span>
-                        <span className="text-[9px] font-mono font-medium tracking-wider text-slate-400 bg-slate-900 border border-slate-800 px-0.5 py-0 rounded-sm uppercase block leading-3 mt-0">
-                          BEKLENİYOR
-                        </span>
-                      </>
-                    )}
-                  </div>
-                </div>
-              );
-            })
+            calendarEvents.map(item => (
+              <div key={item.id} className="px-3 py-2.5 shrink-0 border-b border-white/[0.07] last:border-b-0 hover:bg-[#131f38] transition-colors flex items-start gap-2.5">
+                <span className="text-xs font-mono tabular-nums text-slate-300 font-bold shrink-0 min-w-12">{item.time}</span>
+                {renderCountryBadge(item.country)}
+                <span className="text-xs font-semibold text-slate-100 leading-relaxed">{displayCalendarTitle(item.title)}</span>
+              </div>
+            ))
           )}
         </div>
       </div>

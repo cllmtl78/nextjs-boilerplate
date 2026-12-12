@@ -113,5 +113,5 @@ export function localizeCalendarTitle(title: string): string | null {
 }
 
 export function displayCalendarTitle(title: string): string {
-  return localizeCalendarTitle(title) ?? "Ekonomik Gösterge";
+  return localizeCalendarTitle(title) ?? (title.trim() || "Ekonomik Gösterge");
 }

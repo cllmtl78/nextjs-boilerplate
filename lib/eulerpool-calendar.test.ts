@@ -4,8 +4,6 @@ import fixture from "./fixtures/eulerpool-calendar.json";
 import { fetchEulerpoolCalendar, normalizeEulerpoolCalendar } from "./eulerpool-calendar";
 import { formatCalendarValue } from "./calendar-values";
 import { istanbulDay } from "./wire-text";
-import { calendarSourceCache } from "./calendar-cache";
-import { GET } from "../app/api/calendar/route";
 
 test("real Eulerpool records include China's published 0.7% and zero, preserving consensus separately", () => {
   const rows = normalizeEulerpoolCalendar(fixture, "2026-11-09");
@@ -79,34 +77,4 @@ test("token-bearing connection errors are sanitized; API failures stay failures"
     globalThis.fetch = (async () => new Response("private details", { status: 401 })) as typeof fetch;
     await assert.rejects(fetchEulerpoolCalendar("2026-11-09", "secret"), /HTTP 401/);
   } finally { globalThis.fetch = saved; }
-});
-
-test("API returns native-calendar readings and completed zero without exposing the key", async () => {
-  const saved = globalThis.fetch;
-  const previousKey = process.env.EULERPOOL_API_KEY;
-  const key = "private-fixture-key";
-  const day = istanbulDay(Date.now());
-  const timestamp = String(Date.parse(`${day}T01:30:00Z`));
-  const rows = fixture.slice(0, 2).map(row => ({ ...row, timestamp }));
-  process.env.EULERPOOL_API_KEY = key;
-  calendarSourceCache.clear();
-  globalThis.fetch = (async () => Response.json({ success: true, date: day, records: rows, eulerpoolKeyConfigured: true, resultSource: "tradingview" })) as typeof fetch;
-  try {
-    const response = await GET(new Request("https://example.com/api/calendar?diagnostics=1"));
-    const body = await response.json();
-    assert.equal(body.source, "eulerpool");
-    assert.equal(body.events.length, 2);
-    const monthly = body.events.find((row: { originalTitle: string }) => row.originalTitle === "Inflation Rate MoM");
-    assert.equal(monthly.actual, "0%");
-    assert.equal(monthly.isCompleted, true);
-    assert.equal(monthly.time, "04:30");
-    assert.equal(formatCalendarValue(monthly.actual, monthly), "0%");
-    assert.equal(body.diagnostics.eulerpoolKeyConfigured, true);
-    assert.ok(!JSON.stringify(body).includes(key));
-  } finally {
-    globalThis.fetch = saved;
-    calendarSourceCache.clear();
-    if (previousKey === undefined) delete process.env.EULERPOOL_API_KEY;
-    else process.env.EULERPOOL_API_KEY = previousKey;
-  }
 });

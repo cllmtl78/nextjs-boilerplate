@@ -34,7 +34,7 @@ export async function translateCalendarTitles(titles: string[]): Promise<Map<str
         cache.set(title, { title: translated, expires: Date.now() + 24 * 60 * 60 * 1000 });
       } catch {
         console.warn(`[Takvim] Türkçe başlık alınamadı: ${title}`);
-        result.set(title, "Ekonomik Gösterge (Türkçe başlık bekleniyor)");
+        result.set(title, title);
       }
     }
   }));

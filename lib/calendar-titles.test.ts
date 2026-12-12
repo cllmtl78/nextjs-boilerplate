@@ -58,12 +58,13 @@ describe("Turkish economic calendar titles", () => {
     } finally { globalThis.fetch = saved; }
   });
 
-  test("translation outages return an explicit Turkish pending label", async () => {
+  test("translation outages preserve the original event name", async () => {
     const saved = globalThis.fetch;
     globalThis.fetch = (async () => new Response("Unavailable", {status: 503})) as typeof fetch;
     try {
       const translated = await translateCalendarTitles(["Unknown Experimental Survey"]);
-      assert.equal(translated.get("Unknown Experimental Survey"), "Ekonomik Gösterge (Türkçe başlık bekleniyor)");
+      assert.equal(translated.get("Unknown Experimental Survey"), "Unknown Experimental Survey");
+      assert.equal(displayCalendarTitle(translated.get("Unknown Experimental Survey")!), "Unknown Experimental Survey");
     } finally { globalThis.fetch = saved; }
   });
 

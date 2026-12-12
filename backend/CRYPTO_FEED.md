@@ -34,7 +34,15 @@ haber çevrilir; ardından normal geçmiş toplama ve 20'lik gruplar devam eder.
 Kota beklemesi veya çeviri anahtarı yokken geçmiş toplama normal biçimde sürer.
 
 Testler: `python -m unittest discover -s backend`.
-Bu ortamın ağ filtresi t.me bağlantısını CONNECT 403 ile engellediği için canlı
-kanal doğrulaması yapılmadı. HTML ayrıştırma, bağlantı saklama, çeviri önbelleği
-ve günlük sıfırlama yerel verilerle test edildi. Backend ve frontend birlikte
-deploy edilmeli; sonrasında API ve `[Kripto]` logları kontrol edilmeli.
+12 Aralık kontrolünde gerçek Telegram başlıkları alındı ve yedek sağlayıcıdan
+Türkçe yanıtlar doğrulandı. Aynı sağlayıcıda HTTP 429 da gözlendiğinden kota
+beklemesi ayrıca test edildi. Backend ve frontend birlikte deploy edilmeli;
+sonrasında API ve `[Kripto]` logları kontrol edilmeli.
+
+## Çeviri kuyruğunun ilerlemesi
+
+Kripto akışında geçerli Gemini çevirisi önceliklidir. İstek hatası, eksik/geçersiz haber kimliği, aynı İngilizce metnin dönmesi veya biçim uyuşmazlığında yalnızca etkilenen başlıklar ücretsiz Google çeviri uç noktasına yönlendirilir. Satır/boş paragraf ve madde işaretleri korunur. Gemini hata beklemesi sırasında tekrar tekrar çağrılmaz; Google 429 yanıtında da en az 180 saniye beklenir. Bir turda yedek çeviri için en fazla sekiz satır isteği yapılır.
+
+Başarılı çeviriler mevcut SQLite önbelleğine kaydedilir; haber kimliği, kaynak yayıncı ve orijinal haber bağlantısı korunur. Bir başlık başarısızken diğer başarılı başlıklar yayımlanabilir. İngilizce orijinal metin, Türkçe çeviri gibi yayımlanmaz.
+
+API `translation_provider` ve güvenli `translation_error` kategorisini döndürür. Çeviri hizmetleri başarısız olduğunda `translation_state: failed` ve uygun kısmi/erişilemiyor durumu gösterilir; haber toplama çalışırken sorun yalnızca çevirideyse arayüz bunu ayırt eder. Bu yedek hizmetin de erişim/kota sınırları vardır; sınırsız çeviri garantisi verilmez. Global/ApeWire çeviri sağlayıcısı değişmez.
