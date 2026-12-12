@@ -6,14 +6,27 @@ paylaşımlarını, hesap bazlı durum ve hata bilgisini döndürür. Retweet ve
 `R to` etiketlediği yanıtlar alınmaz. Metinler çevrilmez, HTML çalıştırılmaz;
 kaynak bağlantısı asıl X paylaşımına gider. Görsel/video indirilmez.
 
-Varsayılan sıra: `https://nitter.pp.ua` → `https://shitter.thepixora.com` →
-`https://nitter.netbub.com`. HTTP/bağlantı hatası veya geçersiz RSS yanıtında
-sıradaki sunucu denenir; ilk geçerli RSS yanıtında durulur. Render backend ortam
-değişkeniyle bu sıra değiştirilebilir (en fazla üç sunucu):
+Varsayılan sıra (12 Aralık 2026 listesi):
+
+1. `https://xcopy.uk`
+2. `https://nitter.netbub.com`
+3. `https://shitter.privacy2026.st`
+4. `https://nitter.ip6arpa.uk`
+5. `https://nitter.tiekoetter.com`
+
+HTTP/bağlantı hatası veya geçersiz RSS yanıtında sıradaki sunucu denenir;
+ilk geçerli RSS yanıtında durulur. Render backend ortam değişkeniyle bu sıra
+değiştirilebilir (en fazla beş sunucu):
 
 ```
-NITTER_INSTANCES=https://nitter.pp.ua,https://shitter.thepixora.com,https://nitter.netbub.com
+NITTER_INSTANCES=https://xcopy.uk,https://nitter.netbub.com,https://shitter.privacy2026.st,https://nitter.ip6arpa.uk,https://nitter.tiekoetter.com
 ```
+
+12 Aralık kontrolünde xcopy.uk, hem `bptfinans` hem `memetsimsek` için gerçek RSS
+döndürdü; bu nedenle ilk sıradadır. Diğer dört adres bu çalışma ortamından 403
+döndürdü ve yedek olarak tutuldu. Listedeki bir instance'ın genel sağlık işareti,
+RSS yolunun her ağdan açık olduğunu garanti etmez. Eski `nitter.pp.ua` ve
+`shitter.thepixora.com` varsayılanlardan çıkarıldı.
 
 Herhangi bir anahtar veya X oturum çerezi gerekmez. Boş/geçersiz ayar veri çekmez.
 Render'da eski `NITTER_INSTANCES` değeri varsa varsayılanları geçersiz kılar;

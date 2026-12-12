@@ -16,7 +16,8 @@ class OfficialTests(unittest.TestCase):
     def test_default_instances_are_ordered_and_can_be_overridden(self):
         with patch.dict(bot.os.environ, {}, clear=True):
             self.assertEqual(bot.instances(), [
-                'https://nitter.pp.ua', 'https://shitter.thepixora.com', 'https://nitter.netbub.com',
+                'https://xcopy.uk', 'https://nitter.netbub.com', 'https://shitter.privacy2026.st',
+                'https://nitter.ip6arpa.uk', 'https://nitter.tiekoetter.com',
             ])
         with patch.dict(bot.os.environ, {'NITTER_INSTANCES': 'https://custom.example/'}):
             self.assertEqual(bot.instances(), ['https://custom.example'])
@@ -34,9 +35,9 @@ class OfficialTests(unittest.TestCase):
         self.assertIsNone(error)
         self.assertEqual([item['id'] for item in items], ['x-123'])
         self.assertEqual([entry.args[0] for entry in get.call_args_list], [
-            'https://nitter.pp.ua/memetsimsek/rss',
-            'https://shitter.thepixora.com/memetsimsek/rss',
+            'https://xcopy.uk/memetsimsek/rss',
             'https://nitter.netbub.com/memetsimsek/rss',
+            'https://shitter.privacy2026.st/memetsimsek/rss',
         ])
 
     def test_timeout_falls_back_and_stops_at_first_valid_feed(self):
@@ -79,6 +80,24 @@ class OfficialTests(unittest.TestCase):
     def test_valid_empty_rss(self):
         self.assertEqual(parse_feed('<rss version="2.0"><channel><title>Empty</title></channel></rss>', 'memetsimsek', NOW), [])
 
+
+    def test_fifth_instance_is_reached_when_the_first_four_fail(self):
+        success = Mock(content=rss().encode())
+        parse = bot.parse_feed
+        with patch.dict(bot.os.environ, {}, clear=True), \
+                patch.object(bot.requests, 'get', side_effect=[bot.requests.Timeout()] * 4 + [success]) as get, \
+                patch.object(bot, 'parse_feed', side_effect=lambda content, account: parse(content, account, NOW)):
+            items, error = bot.fetch_account('memetsimsek')
+        self.assertIsNone(error)
+        self.assertEqual([item['id'] for item in items], ['x-123'])
+        self.assertEqual(get.call_count, 5)
+        self.assertEqual(get.call_args.args[0], 'https://nitter.tiekoetter.com/memetsimsek/rss')
+
+    def test_custom_list_supports_five_instances_and_ignores_invalid_urls(self):
+        configured = ','.join(['http://insecure.example', 'https://user:password@invalid.example'] +
+                              [f'https://nitter{i}.example/' for i in range(6)])
+        with patch.dict(bot.os.environ, {'NITTER_INSTANCES': configured}):
+            self.assertEqual(bot.instances(), [f'https://nitter{i}.example' for i in range(5)])
 
 if __name__ == '__main__':
     unittest.main()

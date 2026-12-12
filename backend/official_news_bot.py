@@ -30,14 +30,23 @@ _states = {}
 _started = False
 
 
+DEFAULT_INSTANCES = (
+    'https://xcopy.uk',
+    'https://nitter.netbub.com',
+    'https://shitter.privacy2026.st',
+    'https://nitter.ip6arpa.uk',
+    'https://nitter.tiekoetter.com',
+)
+
+
 def instances():
     result = []
-    for value in os.getenv('NITTER_INSTANCES', 'https://nitter.pp.ua,https://shitter.thepixora.com,https://nitter.netbub.com').split(','):
+    for value in os.getenv('NITTER_INSTANCES', ','.join(DEFAULT_INSTANCES)).split(','):
         value = value.strip().rstrip('/')
         parsed = urlparse(value)
         if parsed.scheme == 'https' and parsed.hostname and not parsed.username and not parsed.password and not parsed.query and not parsed.fragment:
             result.append(value)
-    return result[:3]
+    return result[:5]
 
 
 def parse_feed(content, account, now=None):
