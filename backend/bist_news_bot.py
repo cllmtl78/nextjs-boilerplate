@@ -21,10 +21,21 @@ SOURCES = [
     {"badge": "EKONOMİST", "url": "https://www.ekonomist.com.tr/rss"},
     {"badge": "FOREKS", "url": "https://www.foreks.com/rss"},
     {"badge": "NTV PARA", "url": "https://www.ntv.com.tr/ntvpara.rss"},
+    {"badge": "NTV PARA", "url": "https://www.ntv.com.tr/ekonomi.rss"},
     {"badge": "TRT HABER", "url": "https://www.trthaber.com/sondakika.rss", "categories": ("ekonomi",), "host": "trthaber.com"},
     {"badge": "CNN TÜRK", "url": "https://www.cnnturk.com/feed/rss/ekonomi/news"},
     {"badge": "FORBES TÜRKİYE", "url": "https://www.forbes.com.tr/rss"},
     {"badge": "FORTUNE TÜRKİYE", "url": "https://www.fortuneturkey.com/feed", "categories": ("finans",), "host": "fortuneturkey.com"},
+    {"badge": "BLOOMBERG HT", "url": "https://www.bloomberght.com/rss/tum-haberler.xml"},
+    {"badge": "EKONOMİ GAZETESİ", "url": "https://www.ekonomigazetesi.com/rss.xml"},
+    {"badge": "EURONEWS", "url": "https://tr.euronews.com/rss?level=theme&name=economy"},
+    {"badge": "EURONEWS", "url": "https://tr.euronews.com/rss?level=theme&name=markets"},
+    {"badge": "DEFENCETURK", "url": "https://www.defenceturk.net/feed"},
+    {"badge": "SAVUNMASANAYİST", "url": "https://www.savunmasanayist.com/feed/"},
+    {"badge": "SAVUNMATR", "url": "https://www.savunmatr.com/feed/"},
+    {"badge": "SANAYİ GAZETESİ", "url": "https://sanayigazetesi.com.tr/feed"},
+    {"badge": "DÜNYA", "url": "https://www.dunya.com/rss", "categories": ("ekonomi", "finans", "gundem"), "host": "dunya.com"},
+    {"badge": "DÖVİZ.COM", "url": "https://www.doviz.com/news/rss"},
 ]
 
 HEADERS = {

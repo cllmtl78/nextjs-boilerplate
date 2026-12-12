@@ -56,6 +56,29 @@ class SourceTests(unittest.TestCase):
         self.assertFalse(bot.matches_source_category(entry(link='https://www.fortuneturkey.com/haber-123',category='Teknoloji'),fortune))
         self.assertFalse(bot.matches_source_category(entry(link='https://www.fortuneturkey.com/haber-123'),fortune))
 
+    def test_dunya_only_requested_categories_and_own_host(self):
+        source = next(source for source in bot.SOURCES if source['badge'] == 'DÜNYA')
+        for category in ['ekonomi', 'finans', 'gundem']:
+            self.assertTrue(bot.matches_source_category(entry(link=f'https://www.dunya.com/{category}/haber-123'), source))
+        for category in ['Ekonomi', 'FİNANS', 'Gündem']:
+            self.assertTrue(bot.matches_source_category(entry(link='https://dunya.com/haber-123', category=category), source))
+        for path in ['/spor/ekonomi-haberi', '/dunya/haber', '/teknoloji/haber', '/ekonomiye-dair-haber']:
+            self.assertFalse(bot.matches_source_category(entry(link='https://www.dunya.com' + path), source))
+        self.assertFalse(bot.matches_source_category(entry(link='https://other.example/ekonomi/haber', category='Ekonomi'), source))
+
+    def test_overlapping_feeds_share_stable_ids_and_deduplicate(self):
+        for badge in ['NTV PARA', 'EURONEWS']:
+            sources = [source for source in bot.SOURCES if source['badge'] == badge]
+            self.assertEqual(len(sources), 2)
+            response = Mock(content=b'fixture')
+            story = entry(link='https://example.com/same-story')
+            with patch.object(bot.requests, 'get', return_value=response), patch.object(bot.feedparser, 'parse', return_value=feedparser.FeedParserDict(entries=[story])), patch.object(bot, 'datetime') as clock:
+                clock.now.return_value = NOW
+                clock.fromtimestamp.side_effect = datetime.fromtimestamp
+                collected = [bot.fetch_feed(source)[0] for source in sources]
+            self.assertEqual(collected[0]['id'], collected[1]['id'])
+            self.assertEqual(len(bot.sort_and_deduplicate(collected)), 1)
+
     def fetch_fixture(self, entries):
         response = Mock(content=b'fixture')
         with patch.object(bot.requests,'get',return_value=response), patch.object(bot.feedparser,'parse',return_value=feedparser.FeedParserDict(entries=entries)), patch.object(bot,'datetime') as clock:
