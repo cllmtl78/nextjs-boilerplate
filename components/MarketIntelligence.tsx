@@ -266,7 +266,6 @@ export default function MarketIntelligence({ backendUrl, onSelectNews }: {
   }, true);
 
   const [calendarError, setCalendarError] = useState(false);
-  const [calendarFallback, setCalendarFallback] = useState(false);
 
   // 1 & 4. BIST CANLI VERİ ÇEKME & 20 SANİYEDE BİR GÜNCELLEME:
   useEffect(() => {
@@ -367,8 +366,7 @@ export default function MarketIntelligence({ backendUrl, onSelectNews }: {
           if (data.success !== true || !Array.isArray(data.events)) throw new Error("Geçersiz takvim yanıtı");
           if (isMounted && data.date === istanbulDay(Date.now())) {
             clearTimeout(retryTimer);
-            setCalendarError(data.stale === true || data.degraded === true);
-            setCalendarFallback(data.degraded === true);
+            setCalendarError(data.stale === true);
             setCalendarEvents(() => {
               const events = (data.events as EconomicCalendarItem[]).filter(item => isCurrentNewsItem(item));
               try {
@@ -385,7 +383,6 @@ export default function MarketIntelligence({ backendUrl, onSelectNews }: {
         // Ağ kesintisinde mevcut veriler korunur
         if (isMounted) {
           setCalendarError(true);
-          setCalendarFallback(false);
           setCalendarEvents(current => current.filter(item => isCurrentNewsItem(item)));
           clearTimeout(retryTimer);
           retryTimer = setTimeout(() => void fetchCalendar(), 5 * 60 * 1000);
@@ -514,7 +511,7 @@ export default function MarketIntelligence({ backendUrl, onSelectNews }: {
         </div>
 
         <div className="overflow-y-auto flex-1 pane-scroll p-0 flex flex-col gap-0">
-          {calendarError && <div role="status" className="px-2 py-1 text-[10px] text-amber-400 border-b border-white/[0.05]">{calendarFallback ? "Takvim yedek programdan gösteriliyor; bazı ülke etkinlikleri eksik olabilir." : <>Takvim güncellenemedi. {calendarEvents.length > 0 ? "Son alınan veriler gösteriliyor. " : ""}Yeniden deneniyor.</>}</div>}
+          {calendarError && <div role="status" className="px-2 py-1 text-[10px] text-amber-400 border-b border-white/[0.05]"><>Takvim güncellenemedi. {calendarEvents.length > 0 ? "Son alınan veriler gösteriliyor. " : ""}Yeniden deneniyor.</></div>}
           {loadingCalendar && calendarEvents.length === 0 ? (
             [...Array(5)].map((_, i) => (
               <div

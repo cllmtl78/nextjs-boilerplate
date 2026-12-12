@@ -5,6 +5,7 @@ import { ArrowDownToLine, ImagePlus, RotateCcw } from "lucide-react";
 import { blobDataUrl, buildPostOverlay, loadPostImage, DEFAULT_DESCRIPTION, DEFAULT_PHOTO_TRANSFORM, drawPost, POST_HEIGHT, POST_WIDTH, prepareUploadedPhoto, type ExtraPhoto, type PostScene, type PostTextRun, type PhotoTransform } from "@/lib/post-designer";
 import PostTextEditor from "./PostTextEditor";
 import ExtraPhotoControls from "./ExtraPhotoControls";
+import PhotoPasteButton from "./PhotoPasteButton";
 import styles from "./PostDesigner.module.css";
 
 export default function PostDesigner() {
@@ -29,6 +30,7 @@ export default function PostDesigner() {
   const [photoTarget, setPhotoTarget] = useState<"base" | "extra">("base");
   const [background, setBackground] = useState<PostScene | null>(null);
   const [photoTransform, setPhotoTransform] = useState<PhotoTransform>(DEFAULT_PHOTO_TRANSFORM);
+  const [touchDragging, setTouchDragging] = useState(false);
   const [draggingEnabled, setDraggingEnabled] = useState(true);
   const [activeTab, setActiveTab] = useState<"photo" | "description">("photo");
   const [manual, setManual] = useState(false);
@@ -75,10 +77,9 @@ export default function PostDesigner() {
     return () => cancelAnimationFrame(frame);
   }, [background, description, location, photoTransform, decorations, extraPhotos]);
 
-  const upload = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file || !assetsRef.current) return;
+  const loadMainPhoto = async (file: File) => {
+    if (!assetsRef.current) return;
+    setTouchDragging(false);
     setBusy(true); setError(""); setMessage("");
     try {
       const photo = await prepareUploadedPhoto(file);
@@ -88,10 +89,14 @@ export default function PostDesigner() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Fotoğraf değiştirilemedi."); }
     finally { setBusy(false); }
   };
+  const upload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]; event.target.value = "";
+    if (file) await loadMainPhoto(file);
+  };
   const reset = () => {
     setDescription([{ text: DEFAULT_DESCRIPTION, bold: true }]); setEditorReset(value => value + 1); setLocation("DÜNYA"); setPhotoName("Şablondaki fotoğraf");
     if (assetsRef.current) setBackground(assetsRef.current);
-    setPhotoTransform(DEFAULT_PHOTO_TRANSFORM); setDraggingEnabled(true); setManual(false); setDecorations({ quote: false, swipe: false });
+    setPhotoTransform(DEFAULT_PHOTO_TRANSFORM); setTouchDragging(false); setDraggingEnabled(true); setManual(false); setDecorations({ quote: false, swipe: false });
     setExtraState({ photos: [], selected: null }); setPhotoTarget("base");
     setError(""); setMessage("");
   };
@@ -146,8 +151,9 @@ export default function PostDesigner() {
       <section className={styles.preview} aria-label="Post önizlemesi">
         <div className={styles.canvasWrap} aria-busy={busy}>
           <canvas ref={canvasRef} width={POST_WIDTH} height={POST_HEIGHT} aria-label={`BPT Finans postu. Konum: ${location}. ${description.map(run => run.text).join("")}`}
-            style={{ touchAction: draggingEnabled ? "none" : "auto", cursor: draggingEnabled ? "grab" : "default" }}
-            onPointerDown={event => { if (!draggingEnabled || busy) return; event.currentTarget.setPointerCapture(event.pointerId); dragRef.current = { x: event.clientX, y: event.clientY, original: photoTarget === "extra" && extraPhoto ? { zoom: 1, x: extraPhoto.x, y: extraPhoto.y } : photoTransform, target: photoTarget }; }}
+            className={touchDragging ? styles.touchDragging : undefined}
+            style={{ cursor: draggingEnabled ? "grab" : "default" }}
+            onPointerDown={event => { if (!draggingEnabled || busy || !event.isPrimary || (event.pointerType === "touch" && !touchDragging)) return; event.currentTarget.setPointerCapture(event.pointerId); dragRef.current = { x: event.clientX, y: event.clientY, original: photoTarget === "extra" && extraPhoto ? { zoom: 1, x: extraPhoto.x, y: extraPhoto.y } : photoTransform, target: photoTarget }; }}
             onPointerMove={movePhoto} onPointerUp={finishDrag} onPointerCancel={finishDrag}>Post önizlemesi için güncel bir tarayıcı kullan.</canvas>
           {busy && <div className={styles.loading} role="status">Tasarım hazırlanıyor…</div>}
         </div>
@@ -157,15 +163,16 @@ export default function PostDesigner() {
           if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
           event.preventDefault();
           const next = event.key === "Home" ? "photo" : event.key === "End" ? "description" : activeTab === "photo" ? "description" : "photo";
-          setActiveTab(next); document.getElementById(`${next}-tab`)?.focus();
+          setActiveTab(next); setTouchDragging(false); document.getElementById(`${next}-tab`)?.focus();
         }}>
-          <button type="button" id="photo-tab" role="tab" aria-controls="photo-panel" aria-selected={activeTab === "photo"} tabIndex={activeTab === "photo" ? 0 : -1} onClick={() => setActiveTab("photo")}>Haber Fotoğrafı</button>
-          <button type="button" id="description-tab" role="tab" aria-controls="description-panel" aria-selected={activeTab === "description"} tabIndex={activeTab === "description" ? 0 : -1} onClick={() => setActiveTab("description")}>Haber Açıklaması</button>
+          <button type="button" id="photo-tab" role="tab" aria-controls="photo-panel" aria-selected={activeTab === "photo"} tabIndex={activeTab === "photo" ? 0 : -1} onClick={() => { setActiveTab("photo"); setTouchDragging(false); }}>Haber Fotoğrafı</button>
+          <button type="button" id="description-tab" role="tab" aria-controls="description-panel" aria-selected={activeTab === "description"} tabIndex={activeTab === "description" ? 0 : -1} onClick={() => { setActiveTab("description"); setTouchDragging(false); }}>Haber Açıklaması</button>
         </div>
         <div id="photo-panel" role="tabpanel" aria-labelledby="photo-tab" className={styles.tabPanel} hidden={activeTab !== "photo"}>
-        <div className={styles.field}><label htmlFor="post-photo"><span>01</span>Haber fotoğrafı</label><input ref={fileRef} id="post-photo" className={styles.file} tabIndex={-1} type="file" accept="image/jpeg,image/png,image/webp" onChange={event => void upload(event)} disabled={busy} /><button type="button" className={styles.upload} disabled={busy || !background} onClick={() => fileRef.current?.click()}><ImagePlus size={21} aria-hidden="true" /><span>Fotoğraf seç<small>{photoName}</small></span></button><p>JPG, PNG veya WebP · En fazla 20 MB.</p>
+        <div className={styles.field}><label htmlFor="post-photo"><span>01</span>Haber fotoğrafı</label><input ref={fileRef} id="post-photo" className={styles.file} tabIndex={-1} type="file" accept="image/jpeg,image/png,image/webp" onChange={event => void upload(event)} disabled={busy} /><div className={styles.uploadRow}><button type="button" className={styles.upload} disabled={busy || !background} onClick={() => fileRef.current?.click()}><ImagePlus size={21} aria-hidden="true" /><span>Fotoğraf seç<small>{photoName}</small></span></button><PhotoPasteButton disabled={busy || !background} label="Ana fotoğrafı panodan yapıştır" onPhoto={loadMainPhoto} /></div><p>JPG, PNG veya WebP · En fazla 20 MB.</p>
           <div className={styles.photoButtons}>
-            <button type="button" disabled={busy} aria-pressed={draggingEnabled} onClick={() => setDraggingEnabled(value => !value)}>{draggingEnabled ? "Sürükleme açık" : "Sürükleme kapalı"}</button>
+            <button type="button" className={styles.desktopDrag} disabled={busy} aria-pressed={draggingEnabled} onClick={() => setDraggingEnabled(value => !value)}>{draggingEnabled ? "Sürükleme açık" : "Sürükleme kapalı"}</button>
+            <button type="button" className={styles.mobileDrag} disabled={busy} aria-pressed={touchDragging} onClick={() => { setDraggingEnabled(true); setTouchDragging(value => !value); }}>{touchDragging ? "Kaydırmaya dön" : "Fotoğrafı taşı"}</button>
             <button type="button" disabled={busy} aria-expanded={manual} aria-controls="manual-photo-controls" onClick={() => setManual(value => !value)}>Manuel sürükle</button>
           </div>
           {manual && <div id="manual-photo-controls" className={styles.photoControls}>
@@ -179,6 +186,7 @@ export default function PostDesigner() {
           {extraPhotos.map((photo, index) => <button type="button" key={photo.id} aria-pressed={photo.id === extraState.selected} onClick={() => { setExtraState(current => ({ ...current, selected: photo.id })); setPhotoTarget("extra"); }}><span aria-hidden="true" style={{ backgroundImage: `url("${photo.image.src}")` }} />Ek fotoğraf {index + 1}</button>)}
         </div>}
         <ExtraPhotoControls key={extraState.selected ?? "empty"} value={extraPhoto} disabled={busy || !background} onChange={value => { setExtraPhoto(value); setMessage(""); if (!value && extraPhotos.length === 1) setPhotoTarget("base"); }} onUpload={(photo, append) => {
+          setTouchDragging(false);
           const id = crypto.randomUUID();
           setExtraState(current => {
             if (append || !current.selected) return { photos: [...current.photos, { ...photo, id }], selected: id };

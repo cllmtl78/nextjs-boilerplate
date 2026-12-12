@@ -4,7 +4,7 @@ Ana sayfadaki takvim `/api/calendar` üzerinden yalnızca İstanbul gününe ait
 
 Program doğrudan TradingView'in herkese açık ekonomik takviminden alınır. Eulerpool API anahtarı veya Render takvim uç noktası gerekmez. Program 30 dakika önbelleklenir ve eşzamanlı istekler birleştirilir; tarayıcı ilk yüklemede, İstanbul günü değiştiğinde ve yarım saatte bir programı yeniler. Dakikalık açıklanan-veri takibi yapılmaz.
 
-TradingView erişilemezse Forex Factory/Fair Economy'nin herkese açık haftalık JSON programı denenir. Bu yedek USD/US, EUR/EU, CNY/CN ve JPY/JP eşleştirmelerini destekler; Türkiye etkinliklerini kapsamaz. Bu nedenle yedek kullanıldığında eksik ülke kapsamı uyarısı gösterilir. Eski haftanın listesi yeni hafta için boş bir başarı olarak sunulmaz. Boş bir gün ile bağlantı hatası ayrı gösterilir. Eski günün önbelleği yeni güne taşınmaz.
+TradingView erişilemezse Forex Factory/Fair Economy'nin herkese açık haftalık JSON programı denenir. Bu yedek USD/US, EUR/EU, CNY/CN ve JPY/JP eşleştirmelerini destekler; Türkiye etkinliklerini kapsamaz. Yedek kaynak kullanımı API metadata’sında korunur; arayüzde bunun için uyarı yazısı gösterilmez. Eski haftanın listesi yeni hafta için boş bir başarı olarak sunulmaz. Boş bir gün ile bağlantı hatası ayrı gösterilir. Eski günün önbelleği yeni güne taşınmaz.
 
 Bilinen etkinlikler yerel sözlükle Türkçeleştirilir. Diğer adlar ücretsiz çeviri servisiyle denenir; çeviri alınamazsa etkinliğin orijinal adı korunur. Tarih/saat, yayımlanmış kaynaktan gelir; bilinmeyen saat uydurulmaz.
 

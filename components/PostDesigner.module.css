@@ -164,3 +164,24 @@
 .extraPhotoList button[aria-pressed="true"] { color: #bae6fd; border-color: #38bdf877; background: #38bdf812; }
 .extraPhotoList button > span { width: 28px; height: 28px; border-radius: 4px; background-size: cover; background-position: center; }
 .addExtraPhoto { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 40px; margin-top: 9px; border: 1px dashed #38bdf866; border-radius: 8px; background: #38bdf80a; color: #7dd3fc; font-size: 11px; }
+.uploadRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.pasteButton { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 78px; padding: 10px; border: 1px solid #334155; border-radius: 9px; background: #111d30; color: #bae6fd; font-size: 11px; }
+.addPhotoRow { margin-top: 9px; }
+.addPhotoRow .addExtraPhoto { margin-top: 0; }
+.mobileDrag { display: none; }
+.canvasWrap canvas { touch-action: pan-y pinch-zoom; }
+.canvasWrap canvas.touchDragging { touch-action: none; }
+.pasteDialog { position: fixed; inset: 0; margin: auto; width: min(420px, calc(100% - 28px)); max-height: calc(100dvh - 28px); overflow-y: auto; padding: 20px; border: 1px solid #33465f; border-radius: 14px; background: #0d1422; color: #e2e8f0; }
+.pasteDialog::backdrop { background: #020611bb; }
+.pasteDialogHeading { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.pasteDialogHeading h2 { font-size: 16px; font-weight: 600; }
+.pasteDialogHeading button { display: grid; place-items: center; min-width: 36px; min-height: 36px; border: 1px solid #334155; border-radius: 7px; }
+.pasteDialog > p { color: #94a3b8; font-size: 12px; line-height: 1.6; margin: 10px 0; }
+.pasteTarget { display: block; width: 100%; height: 100px; margin-top: 14px; padding: 12px; border: 1px dashed #38bdf877; border-radius: 8px; background: #080e1a; color: #cbd5e1; font-size: 16px; resize: none; }
+@media (max-width: 768px), (pointer: coarse) {
+  .photoButtons .desktopDrag { display: none; }
+  .photoButtons .mobileDrag { display: block; }
+  .controls, .tabPanel, .richInput { touch-action: pan-y pinch-zoom; overscroll-behavior-y: auto; }
+  .controls label, .controls button, .field > p { user-select: none; -webkit-user-select: none; }
+  .richInput, .field input[type="text"] { user-select: text; -webkit-user-select: text; }
+}
