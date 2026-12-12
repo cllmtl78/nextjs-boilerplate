@@ -22,6 +22,14 @@ OFFICIAL_ACCOUNTS = {
     'Merkez_Bankasi': 'TCMB',
     'BDDKResmi': 'BDDK',
     'tuikbilgi': 'TÜİK',
+    'borsaistanbul': 'Borsa İstanbul',
+    'TCEnerji': 'Enerji ve Tabii Kaynaklar Bakanlığı',
+    'aBayraktar1': 'Alparslan Bayraktar',
+    'omerbolatTR': 'Ömer Bolat',
+    'mfatihkacir': 'Mehmet Fatih Kacır',
+    'TCSanayi': 'Sanayi ve Teknoloji Bakanlığı',
+    'RekabetKurumu': 'Rekabet Kurumu',
+    'rekabethaber': 'Rekabet Haber',
 }
 ACCOUNTS = {**OFFICIAL_ACCOUNTS, 'bptfinans': 'BPT FİNANS'}
 _lock = threading.Lock()

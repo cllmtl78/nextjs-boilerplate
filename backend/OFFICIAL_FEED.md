@@ -1,6 +1,6 @@
 # Resmî kurumlar — Nitter RSS
 
-`official_news_bot.py` sekiz tanımlı hesabın `/{account}/rss` adresini tarama turu tamamlandıktan 60 saniye sonra
+`official_news_bot.py` 16 resmî hesabın ve ayrı BPT Finans hesabının `/{account}/rss` adresini tarama turu tamamlandıktan 60 saniye sonra
 yeniden kontrol eder. `GET /api/official-news` bugünün (Europe/Istanbul) kendi
 paylaşımlarını, hesap bazlı durum ve hata bilgisini döndürür. Retweet ve Nitter'ın
 `R to` etiketlediği yanıtlar alınmaz. Metinler çevrilmez, HTML çalıştırılmaz;
@@ -71,3 +71,18 @@ BPT Finans kutusu backend'i 15 saniyede bir kontrol eder. Yeni bir en güncel
 paylaşım geldiğinde yatay liste en soldaki yeni karta kayar; aynı yanıt tekrar
 alındığında kullanıcının kaydırma konumu korunur. Kaynak Nitter sunucusunun RSS
 önbelleği, ağ süreleri ve yedek sunucu denemeleri toplam gecikmeyi etkileyebilir.
+
+## Resmî kutusuna eklenen hesaplar
+
+Mevcut 8 hesap korunarak toplam 16 hesap izlenir:
+
+- `@borsaistanbul` — Borsa İstanbul
+- `@TCEnerji` — Enerji ve Tabii Kaynaklar Bakanlığı
+- `@aBayraktar1` — Alparslan Bayraktar
+- `@omerbolatTR` — Ömer Bolat
+- `@mfatihkacir` — Mehmet Fatih Kacır
+- `@TCSanayi` — Sanayi ve Teknoloji Bakanlığı
+- `@RekabetKurumu` — Rekabet Kurumu
+- `@rekabethaber` — Rekabet Haber
+
+Bu hesaplar aynı Nitter sırası, günlük tarih filtresi ve kendi paylaşımını alma kurallarıyla işlenir. BPT Finans ayrı kutusunda kalır.
