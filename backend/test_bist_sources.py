@@ -79,8 +79,8 @@ class SourceTests(unittest.TestCase):
             self.assertEqual(collected[0]['id'], collected[1]['id'])
             self.assertEqual(len(bot.sort_and_deduplicate(collected)), 1)
 
-    def test_turkiye_and_hurriyet_only_economy(self):
-        for badge, host in [('TÜRKİYE GAZETESİ', 'turkiyegazetesi.com.tr'), ('HÜRRİYET', 'hurriyet.com.tr')]:
+    def test_general_feeds_only_economy(self):
+        for badge, host in [('TÜRKİYE GAZETESİ', 'turkiyegazetesi.com.tr'), ('HÜRRİYET', 'hurriyet.com.tr'), ('HABER GLOBAL', 'haberglobal.com')]:
             source = next(source for source in bot.SOURCES if source['badge'] == badge)
             self.assertTrue(source['url'].startswith('https://'))
             self.assertTrue(bot.matches_source_category(entry(link=f'https://www.{host}/ekonomi/haber-123'), source))

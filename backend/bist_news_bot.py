@@ -15,6 +15,7 @@ from bist_arrivals import record_arrivals
 NEWS_CACHE = []
 
 SOURCES = [
+    {"badge": "HABER GLOBAL", "url": "https://haberglobal.com/rss", "categories": ("ekonomi",), "host": "haberglobal.com"},
     {"badge": "AA FİNANS", "url": "https://www.aa.com.tr/tr/rss/default?cat=ekonomi"},
     {"badge": "EKONOMİM", "url": "https://www.ekonomim.com/rss", "categories": ("ekonomi", "finans"), "host": "ekonomim.com"},
     {"badge": "CNBC-E", "url": "https://www.cnbce.com/rss"},

@@ -10,7 +10,7 @@ Geliş saatleri `backend/.data/bist-arrivals.sqlite3` dosyasında saklanır. `BI
 
 ## RSS kaynakları
 
-BIST & Türkiye kutusu 23 yayıncının 25 RSS akışını tarar. Yeni akışlar:
+BIST & Türkiye kutusu 24 yayıncının 26 RSS akışını tarar. Yeni akışlar:
 
 | Kaynak etiketi | RSS | Kapsam |
 | --- | --- | --- |
@@ -40,3 +40,5 @@ Kategori sınırları ve örtüşen akışların tekilleştirilmesi `backend/tes
 - TÜRKİYE GAZETESİ: https://www.turkiyegazetesi.com.tr/rss — yalnızca ekonomi; RSS kategorisi veya URL bölümüyle filtrelenir, alan adı doğrulanır.
 
 12 Aralık 2026 kontrolünde dört kaynak da HTTP 200 ve ayrıştırılabilir RSS döndürdü. Hürriyet bu kontrolde bugüne ait uygun ekonomi haberi döndürmedi; eski kayıtlar gösterilmez. Günlük filtre ve kaynak başına 15 haber sınırı korunur. Türkiye Gazetesi ilk kaynak listesinde bulunuyordu; `70e625d` (2 Kasım 2026) değişikliğiyle Dünya ile birlikte listeden çıkarılmıştı. Bu değişiklik Türkiye Gazetesi’ni ekonomi filtresiyle geri ekler.
+
+HABER GLOBAL: https://haberglobal.com/rss — yalnızca ekonomi; alan adı doğrulanır ve RSS kategorisi veya URL bölümüyle filtrelenir. 12 Aralık 2026 canlı kontrolde HTTP 200, 50 RSS kaydı ve bugüne ait ekonomi haberleri doğrulandı. Diğer kategoriler ve önceki günün haberleri alınmaz.
