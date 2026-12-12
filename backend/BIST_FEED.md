@@ -10,7 +10,7 @@ Geliş saatleri `backend/.data/bist-arrivals.sqlite3` dosyasında saklanır. `BI
 
 ## RSS kaynakları
 
-BIST & Türkiye kutusu 19 yayıncının 21 RSS akışını tarar. Yeni akışlar:
+BIST & Türkiye kutusu 23 yayıncının 25 RSS akışını tarar. Yeni akışlar:
 
 | Kaynak etiketi | RSS | Kapsam |
 | --- | --- | --- |
@@ -31,3 +31,12 @@ Dünya filtresi kaynak alan adını doğrular; RSS kategori etiketi veya haber U
 12 Aralık 2026 canlı kontrolde yeni 11 URL'nin tamamı HTTP 200 ve ayrıştırılabilir RSS döndürdü. Sanayi Gazetesi'nin `/feed/` adresi `/feed` adresine yönlenir. NTV'nin ek ekonomi akışı o kontrolde eski tarihli haberler, Euronews markets akışı ise önceki günlere ait haberler döndürdü; bunlar günlük filtreyi aşmaz. Çalışan RSS, her gün yeni haber bulunduğu anlamına gelmez. Kaynak başına en fazla 15 uygun haber alınır.
 
 Kategori sınırları ve örtüşen akışların tekilleştirilmesi `backend/test_bist_sources.py` ile doğrulanır.
+
+### Ek ekonomi kaynakları
+
+- SABAH: https://www.sabah.com.tr/rss/ekonomi.xml
+- HÜRRİYET: https://www.hurriyet.com.tr/rss/ekonomi — HTTP adresi HTTPS’ye yönlenir; karma kategoriler nedeniyle ekonomi filtresi ve alan adı doğrulaması uygulanır.
+- CUMHURİYET: https://www.cumhuriyet.com.tr/rss/ekonomi
+- TÜRKİYE GAZETESİ: https://www.turkiyegazetesi.com.tr/rss — yalnızca ekonomi; RSS kategorisi veya URL bölümüyle filtrelenir, alan adı doğrulanır.
+
+12 Aralık 2026 kontrolünde dört kaynak da HTTP 200 ve ayrıştırılabilir RSS döndürdü. Hürriyet bu kontrolde bugüne ait uygun ekonomi haberi döndürmedi; eski kayıtlar gösterilmez. Günlük filtre ve kaynak başına 15 haber sınırı korunur. Türkiye Gazetesi ilk kaynak listesinde bulunuyordu; `70e625d` (2 Kasım 2026) değişikliğiyle Dünya ile birlikte listeden çıkarılmıştı. Bu değişiklik Türkiye Gazetesi’ni ekonomi filtresiyle geri ekler.

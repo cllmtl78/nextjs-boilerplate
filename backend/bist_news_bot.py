@@ -36,6 +36,10 @@ SOURCES = [
     {"badge": "SANAYİ GAZETESİ", "url": "https://sanayigazetesi.com.tr/feed"},
     {"badge": "DÜNYA", "url": "https://www.dunya.com/rss", "categories": ("ekonomi", "finans", "gundem"), "host": "dunya.com"},
     {"badge": "DÖVİZ.COM", "url": "https://www.doviz.com/news/rss"},
+    {"badge": "SABAH", "url": "https://www.sabah.com.tr/rss/ekonomi.xml"},
+    {"badge": "HÜRRİYET", "url": "https://www.hurriyet.com.tr/rss/ekonomi", "categories": ("ekonomi",), "host": "hurriyet.com.tr"},
+    {"badge": "CUMHURİYET", "url": "https://www.cumhuriyet.com.tr/rss/ekonomi"},
+    {"badge": "TÜRKİYE GAZETESİ", "url": "https://www.turkiyegazetesi.com.tr/rss", "categories": ("ekonomi",), "host": "turkiyegazetesi.com.tr"},
 ]
 
 HEADERS = {

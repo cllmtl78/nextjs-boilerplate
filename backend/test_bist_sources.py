@@ -79,6 +79,17 @@ class SourceTests(unittest.TestCase):
             self.assertEqual(collected[0]['id'], collected[1]['id'])
             self.assertEqual(len(bot.sort_and_deduplicate(collected)), 1)
 
+    def test_turkiye_and_hurriyet_only_economy(self):
+        for badge, host in [('TÜRKİYE GAZETESİ', 'turkiyegazetesi.com.tr'), ('HÜRRİYET', 'hurriyet.com.tr')]:
+            source = next(source for source in bot.SOURCES if source['badge'] == badge)
+            self.assertTrue(source['url'].startswith('https://'))
+            self.assertTrue(bot.matches_source_category(entry(link=f'https://www.{host}/ekonomi/haber-123'), source))
+            self.assertTrue(bot.matches_source_category(entry(link=f'https://{host}/haber-123', category='EKONOMİ'), source))
+            for category in ['Gündem', 'Spor', 'Dünya', 'Ekonomi Videoları']:
+                self.assertFalse(bot.matches_source_category(entry(link=f'https://www.{host}/gundem/haber-123', category=category), source))
+            self.assertFalse(bot.matches_source_category(entry(link=f'https://www.{host}/spor/ekonomi-haberi'), source))
+            self.assertFalse(bot.matches_source_category(entry(link='https://other.example/ekonomi/haber', category='Ekonomi'), source))
+
     def fetch_fixture(self, entries):
         response = Mock(content=b'fixture')
         with patch.object(bot.requests,'get',return_value=response), patch.object(bot.feedparser,'parse',return_value=feedparser.FeedParserDict(entries=entries)), patch.object(bot,'datetime') as clock:
